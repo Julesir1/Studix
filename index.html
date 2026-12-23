@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1224">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Studix</title>
+<style>
+:root{--bg:#0b1224;--card:#141e36;--line:#26345a;--tx:#e8eefc;--mut:#8fa0c4;--ac:#22d3ee;--bad:#fb7185;--ok:#4ade80;color-scheme:dark}
+[data-t=graphit]{--bg:#111318;--card:#1b1f27;--line:#303746}
+[data-t=hell]{--bg:#eef2fa;--card:#fff;--line:#d5ddee;--tx:#111a30;--mut:#586789;color-scheme:light}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--tx);font:15px/1.4 "Segoe UI",Roboto,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom))}
+main{max-width:1100px;margin:auto;padding:12px;animation:in .25s}
+@keyframes in{from{opacity:0;transform:translateX(12px)}}
+h1{font-size:1.75rem;letter-spacing:-.02em}h2{font-size:1.05rem;margin-bottom:8px}small,.mut{color:var(--mut)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 8px 24px #0003;min-width:0}
+.row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;border-radius:0;min-height:44px}
+.row:last-child{border:0}.row>span{flex:1;min-width:0;overflow-wrap:anywhere}.row small{display:block}
+.dot{width:5px;align-self:stretch;border-radius:4px;background:var(--c,var(--ac))}
+button,input,select,textarea{font:inherit;color:inherit;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 14px}
+button{cursor:pointer;transition:transform .15s}button:active{transform:scale(.96)}
+.pri{background:var(--ac);border-color:var(--ac);color:#06121f;font-weight:600}.bad{color:var(--bad)}.ok{color:var(--ok)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}.chips button{white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}.tiles .card{text-align:center;padding:8px 2px}.tiles b{display:block;font-size:1.35rem}.tiles small{font-size:.72rem}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.wk div{border:1px solid var(--line);border-radius:10px;padding:4px 0}.wk .now{border-color:var(--ac)}.wk b{display:block;min-height:1.4em;color:var(--ac)}
+.top{display:flex;align-items:center;gap:8px;padding:2px 0}.clock{font-size:2.6rem;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.bar{height:9px;background:var(--line);border-radius:9px;overflow:hidden;margin:4px 0 12px}.bar i{display:block;height:100%;background:var(--c,var(--ac));transition:width .6s}
+svg{width:100%;height:auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px env(safe-area-inset-bottom);z-index:2}
+nav a{flex:1;text-align:center;text-decoration:none;color:var(--mut);font-size:.72rem;padding:4px 0}
+nav a b{display:block;font-size:1.25rem;border-radius:16px;margin:0 8px}nav a.on{color:var(--tx)}nav a.on b{background:color-mix(in srgb,var(--ac) 25%,transparent)}
+nav .x{display:none}
+@media(min-width:900px){body{padding:0 0 0 210px}nav{top:0;right:auto;width:210px;flex-direction:column;justify-content:start;padding:20px 8px}nav a{flex:none;display:flex;gap:8px;align-items:center;font-size:1rem;padding:8px}nav .x{display:flex}nav .m{display:none}}
+dialog{margin:auto auto 0;width:min(100%,520px);max-height:90vh;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:20px}
+dialog::backdrop{background:#000a}dialog[open]{animation:up .25s}@keyframes up{from{transform:translateY(40px);opacity:0}}
+label{display:block;margin-bottom:10px;font-size:.9rem}label>input:not([type=checkbox]),label>select,label>textarea{display:block;width:100%;margin-top:4px}
+.act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+#toast{position:fixed;bottom:100px;left:50%;translate:-50%;background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:20px;z-index:5}#toast:empty{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main><nav id="nav"></nav><dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const h=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const iso=(d=new Date())=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const de=d=>d?new Date(d+'T12:00').toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}):'';
+const WIDGETS={week:'Nächste 7 Tage',tasks:'Offene Aufgaben',exams:'Klassenarbeiten',learn:'Lernen'};
+const LISTS=['subjects','tasks','exams','cards','results','sessions'];
+const fresh=()=>({profile:{name:'',klasse:''},theme:'navy',accent:'#22d3ee',hidden:[],timer:null,...Object.fromEntries(LISTS.map(k=>[k,[]]))});
+let S=fresh(),db,filter='',quiz=null,search='';
+
+/* Speicherung: ein Zustand in IndexedDB, Verknüpfungen nur über IDs */
+const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('studix',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const load=()=>new Promise((ok,no)=>{const r=db.transaction('s').objectStore('s').get('state');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+function save(){if(!db)return toast('Speichern nicht möglich: kein IndexedDB');const t=db.transaction('s','readwrite');t.objectStore('s').put(S,'state');t.onerror=()=>toast('Speichern fehlgeschlagen')}
+function toast(m){$('#toast').textContent=m;clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').textContent='',2800)}
+
+/* Helfer */
+const get=(k,id)=>S[k].find(x=>x.id===id);
+const sub=id=>get('subjects',id)||{name:'Ohne Fach',color:'#64748b'};
+const by=k=>(a,b)=>String(a[k]).localeCompare(String(b[k]));
+const days=d=>Math.round((new Date(d+'T12:00')-new Date(iso()+'T12:00'))/864e5);
+const plus=(n,from=iso())=>{const d=new Date(from+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
+const until=d=>{const n=days(d);return n===0?'heute':n===1?'morgen':n<0?`vor ${-n} Tg.`:`in ${n} Tagen`};
+const learned=a=>a.length?Math.round(a.filter(c=>c.last).length/a.length*100):0;
+const isDue=c=>!c.next||c.next<=iso();
+const mins=d=>S.sessions.filter(x=>x.date===d).reduce((a,x)=>a+x.minutes,0);
+function streak(){const a=new Set([...S.sessions,...S.results].map(x=>x.date));let d=a.has(iso())?iso():plus(-1),n=0;while(a.has(d)){n++;d=plus(-1,d)}return n}
+const topics=e=>(e.topics||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const ready=e=>{const t=topics(e);return t.length?Math.round(t.filter(x=>(e.done||[]).includes(x)).length/t.length*100):0};
+
+/* Formulare: ein Schema je Datentyp */
+const F=(k,label,type='text',x={})=>({k,label,type,...x});
+const ref=()=>F('subjectId','Fach','select',{opts:()=>S.subjects.map(x=>[x.id,x.name])});
+const list=a=>()=>a.map(v=>[v,v]);
+const T={
+subjects:['Fach',[F('name','Name'),F('color','Farbe','color',{def:'#3b82f6'})]],
+tasks:['Aufgabe',[F('title','Titel'),ref(),F('due','Abgabe','date',{def:'today'}),F('prio','Priorität','select',{opts:list(['Mittel','Hoch','Niedrig'])}),F('repeat','Wiederholen','select',{opts:list(['Nie','Wöchentlich'])}),F('desc','Beschreibung','textarea',{opt:1})]],
+exams:['Klassenarbeit',[F('title','Thema'),ref(),F('date','Datum','date'),F('topics','Lernstoff (ein Punkt pro Zeile)','textarea',{opt:1}),F('notes','Notizen','textarea',{opt:1})]],
+cards:['Karteikarte',[ref(),F('set','Lernset'),F('front','Frage','textarea'),F('back','Antwort','textarea')]]};
+
+function edit(type,id,preset={}){
+ const [title,fields]=T[type],item=id?get(type,id):{},d=$('#dlg');
+ if(fields.some(f=>f.k==='subjectId')&&!S.subjects.length){toast('Lege zuerst ein Fach an');return edit('subjects')}
+ d.innerHTML=`<form><h2>${title} ${id?'bearbeiten':'hinzufügen'}</h2>${fields.map(f=>{
+  const v=item[f.k]??preset[f.k]??(f.def==='today'?iso():f.def??''),req=f.opt?'':'required';
+  const c=f.type==='select'?`<select name="${f.k}">${f.opts().map(([a,b])=>`<option value="${h(a)}" ${a===String(v)?'selected':''}>${h(b)}</option>`).join('')}</select>`
+  :f.type==='textarea'?`<textarea name="${f.k}" rows="3" ${req}>${h(v)}</textarea>`
+  :`<input name="${f.k}" type="${f.type}" value="${h(v)}" ${req} ${f.min!==undefined?`min="${f.min}" max="${f.max}" step="${f.step}"`:''}>`;
+  return `<label>${f.label}${c}</label>`}).join('')}
+ <div class="act">${id?'<button type="button" id="del" class="bad">Löschen</button>':''}<button type="button" id="no">Abbrechen</button><button class="pri">Speichern</button></div></form>`;
+ d.querySelector('#no').onclick=()=>d.close();
+ if(id)d.querySelector('#del').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent=type==='subjects'?'Mit allen Inhalten löschen?':'Wirklich löschen?';return}
+  S[type]=S[type].filter(x=>x.id!==id);
+  if(type==='subjects'){['tasks','exams','cards','results','sessions'].forEach(k=>S[k]=S[k].filter(x=>x.subjectId!==id));filter=''}
+  d.close();save();render()};
+ d.querySelector('form').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));
+  for(const k in v)v[k]=v[k].trim();
+  if(fields.some(f=>!f.opt&&f.type!=='select'&&!v[f.k]))return toast('Bitte alle Pflichtfelder ausfüllen');
+  id?Object.assign(item,v):S[type].push({id:uid(),...v});d.close();save();render();toast('Gespeichert')};
+ d.open||d.showModal();
+}
+
+/* Bausteine */
+const btn=(act,label,arg='',cls='')=>`<button class="${cls}" data-a="${act}" data-i="${h(arg)}">${label}</button>`;
+const add=(t,l='Hinzufügen')=>btn('add','+ '+l,t,'pri');
+const head=(t,x='')=>`<div class="head"><h1>${t}</h1>${x}</div>`;
+const empty=t=>`<p class="mut">${t}</p>`;
+const card=(t,b)=>`<section class="card"><h2>${t}</h2>${b}</section>`;
+const row=(type,x,title,info,right='',color=sub(x.subjectId).color)=>`<button class="row" data-a="edit" data-t="${type}" data-i="${h(x.id)}"><i class="dot" style="--c:${h(color)}"></i><span>${h(title)}<small>${h(info)}</small></span>${right}</button>`;
+const bar=(l,p,v,c)=>`<div>${h(l)} <small>${v}</small><div class="bar" style="--c:${h(c||'var(--ac)')}"><i style="width:${p}%"></i></div></div>`;
+const task=t=>`<div class="top"><input type="checkbox" aria-label="Erledigt" data-done="${h(t.id)}" ${t.done?'checked':''} style="width:22px;height:22px">${row('tasks',t,t.title,`${sub(t.subjectId).name}, ${de(t.due)}, ${t.prio}${t.repeat==='Wöchentlich'?', wöchentlich':''}${t.desc?' – '+t.desc:''}`,!t.done&&days(t.due)<0?'<b class="bad">Überfällig</b>':'')}</div>`;
+const exam=e=>row('exams',e,e.title,`${sub(e.subjectId).name}, ${de(e.date)}${e.notes?' – '+e.notes:''}`,`<b>${until(e.date)}</b>`)+(topics(e).length?`<details data-k="${h(e.id)}"><summary><small>Lernstoff: ${ready(e)} % vorbereitet</small></summary>${topics(e).map((x,i)=>`<label><input type="checkbox" data-top="${h(e.id)}" data-n="${i}" ${(e.done||[]).includes(x)?'checked':''}> ${h(x)}</label>`).join('')}</details>`:'');
+const open_=()=>S.tasks.filter(t=>!t.done).sort(by('due'));
+const coming=()=>S.exams.filter(e=>days(e.date)>=0).sort(by('date'));
+const week=()=>`<div class="wk">${[0,1,2,3,4,5,6].map(n=>{const d=plus(n),c=open_().filter(t=>t.due===d).length,x=coming().filter(e=>e.date===d).length;return `<div class="${n?'':'now'}" title="${c} Aufgaben, ${x} Arbeiten"><small>${new Date(d+'T12:00').toLocaleDateString('de-DE',{weekday:'short'})}</small><b>${(c?c+'✓':'')+(x?' ✎':'')}</b></div>`}).join('')}</div>`;
+const chips=()=>`<div class="chips">${[{id:'',name:'Alle'},...S.subjects].map(s=>btn('filter',h(s.name),s.id,filter===s.id?'pri':'')).join('')}</div>`;
+const inF=x=>!filter||x.subjectId===filter;
+const taskLists=()=>{const a=S.tasks.filter(t=>inF(t)&&(t.title+' '+(t.desc||'')).toLowerCase().includes(search.toLowerCase())).sort(by('due'));return card('Offen',a.filter(t=>!t.done).map(task).join('')||empty('Nichts offen.'))+card('Erledigt',a.filter(t=>t.done).map(task).join('')||empty('Noch nichts abgehakt.'))};
+const left=()=>{const s=Math.max(0,Math.ceil((S.timer.end-Date.now())/1000));return `${String(s/60|0).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};
+const focus=()=>card('Fokus-Timer',S.timer?`<div class="clock" id="clock">${left()}</div><p class="mut">${h(sub(S.timer.subjectId).name)}</p><div class="act">${btn('stop','Beenden und speichern')}</div>`:S.subjects.length?`<label>Fach<select id="fsub">${S.subjects.map(x=>`<option value="${h(x.id)}">${h(x.name)}</option>`).join('')}</select></label><div class="act">${[15,25,45].map(m=>btn('start',m+' min',m,'pri')).join('')}</div>`:empty('Lege zuerst ein Fach an.')+add('subjects','Fach'));
+
+/* Seiten */
+const P={
+dashboard:['Start','⌂',()=>{const due=S.cards.filter(isDue).length,w={
+ week:week,
+ tasks:()=>open_().slice(0,4).map(task).join('')||empty('Keine offenen Aufgaben.'),
+ exams:()=>coming().slice(0,3).map(exam).join('')||empty('Keine Klassenarbeit geplant.'),
+ learn:()=>bar(`${learned(S.cards)} % sicher`,learned(S.cards),`${due} Karten fällig`)+(due?btn('quiz','Fällige wiederholen','due','pri'):'')};
+ return head('Studix',`<small>${new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</small>`)
+ +`<div class="tiles">${[[open_().length,'offen'],[open_().filter(t=>days(t.due)<0).length,'überfällig'],[mins(iso()),'Min. heute'],[streak(),'Tage Serie']].map(([v,l])=>`<div class="card"><b>${v}</b><small>${l}</small></div>`).join('')}</div>
+ <div class="act" style="margin:0 0 8px;justify-content:start">${add('tasks','Aufgabe')}${add('exams','Arbeit')}${add('cards','Karte')}</div>
+ <div class="grid">${Object.keys(WIDGETS).filter(k=>!S.hidden.includes(k)).map(k=>card(WIDGETS[k],w[k]())).join('')}</div><div class="act">${btn('widgets','Widgets anpassen')}</div>`}],
+aufgaben:['Aufgaben','✓',()=>head('Aufgaben',add('tasks'))+`<label><input id="search" type="search" placeholder="Aufgaben durchsuchen" value="${h(search)}"></label>`+chips()+`<div class="grid" id="tlist">${taskLists()}</div>`],
+arbeiten:['Arbeiten','✎',()=>head('Klassenarbeiten',add('exams'))+`<div class="grid">${card('Anstehend',coming().map(exam).join('')||empty('Keine Klassenarbeit geplant.'))}${card('Archiv',S.exams.filter(e=>days(e.date)<0).sort(by('date')).reverse().map(exam).join('')||empty('Noch leer.'))}</div>`],
+lernen:['Lernstudio','❖',()=>{if(quiz){const c=quiz.cards[quiz.i];if(!c){return head('Ergebnis')+card(`${quiz.score} von ${quiz.cards.length} Punkten`,`<p>Richtig: ${quiz.score}, falsch: ${quiz.cards.length-quiz.score}</p><div class="act">${btn('end','Zurück zu den Lernsets','','pri')}</div>`)}
+  return head(h(c.set),btn('end','Abbrechen'))+card(`Frage ${quiz.i+1} von ${quiz.cards.length}`,`<h1>${h(c.front)}</h1>${quiz.show?`<p style="margin-top:16px">${h(c.back)}</p><div class="act">${btn('rate','Falsch','0','bad')}${btn('rate','Richtig','1','ok')}</div>`:`<div class="act">${btn('show','Antwort zeigen','','pri')}</div>`}`)}
+ const sets={};S.cards.filter(inF).forEach(c=>(sets[c.subjectId+'|'+c.set]??=[]).push(c));
+ const due=S.cards.filter(c=>inF(c)&&isDue(c)).length;
+ return head('Lernstudio',add('cards','Karte'))+chips()+`<div class="grid">${focus()}${due?card('Wiederholung',`<p>${due} Karten sind heute fällig.</p>`+btn('quiz','Jetzt wiederholen','due','pri')):''}${Object.entries(sets).map(([k,a])=>card(h(a[0].set),bar(sub(a[0].subjectId).name,learned(a),learned(a)+' % sicher',sub(a[0].subjectId).color)+btn('quiz',`Quiz starten (${a.length})`,k,'pri')+a.map(c=>row('cards',c,c.front,`Stufe ${c.box||1} von 5, richtig ${c.ok||0}, falsch ${c.no||0}`)).join(''))).join('')||empty('Erstelle deine erste Karteikarte.')}</div>`}],
+statistik:['Statistiken','◔',()=>{const d=S.tasks.filter(t=>t.done).length,p=S.tasks.length?Math.round(d/S.tasks.length*100):0,w=[6,5,4,3,2,1,0].map(n=>plus(-n)),max=Math.max(1,...w.map(mins));
+ return head('Statistiken')+`<div class="grid">${card('Lernzeit, 7 Tage',w.map(x=>bar(de(x).slice(0,6),mins(x)/max*100,mins(x)+' min')).join(''))}${card('Nach Fach',S.subjects.map(f=>{const m=S.sessions.filter(x=>x.subjectId===f.id).reduce((a,x)=>a+x.minutes,0),c=S.cards.filter(x=>x.subjectId===f.id);return bar(f.name,learned(c),`${learned(c)} % Karten sicher, ${m} min`,f.color)}).join('')||empty('Noch keine Fächer.'))}${card('Aufgaben',bar(p+' % erledigt',p,`${d} von ${S.tasks.length}`))}${card('Letzte Quizrunden',S.results.slice(-6).reverse().map(r=>bar(r.set,r.score/r.total*100,`${r.score}/${r.total}, ${de(r.date)}`)).join('')||empty('Noch kein Quiz beendet.'))}</div>`}],
+einstellungen:['Einstellungen','⚙',()=>head('Einstellungen')+`<div class="grid">${card('Profil',`<form id="prof"><label>Name<input name="name" value="${h(S.profile.name)}"></label><label>Klasse<input name="klasse" value="${h(S.profile.klasse)}"></label><button class="pri">Profil speichern</button></form>`)}
+ ${card('Aussehen',`<label>Theme<select id="theme">${['navy','graphit','hell'].map(t=>`<option ${t===S.theme?'selected':''}>${t}</option>`).join('')}</select></label><label>Akzentfarbe<input type="color" id="accent" value="${h(S.accent)}"></label>${btn('widgets','Widgets anpassen')}`)}
+ ${['subjects'].map(k=>card(T[k][0],S[k].map(x=>row(k,x,x.name,'','',x.color||'var(--ac)')).join('')+add(k))).join('')}
+ ${card('Deine Daten',`<div class="act">${btn('export','JSON exportieren')}${btn('import','JSON importieren')}${btn('reset','Alles zurücksetzen','','bad')}</div><input type="file" id="file" accept=".json,application/json" hidden>`)}</div>`]};
+
+const page=()=>P[location.hash.slice(1)]?location.hash.slice(1):'dashboard';
+function render(){
+ const p=page();document.documentElement.dataset.t=S.theme;document.documentElement.style.setProperty('--ac',S.accent);
+ const o=[...document.querySelectorAll('details[open]')].map(x=>x.dataset.k);
+ $('#app').innerHTML=P[p][2]();
+ document.querySelectorAll('details').forEach(x=>x.open=o.includes(x.dataset.k));
+ const main=['dashboard','aufgaben','arbeiten','lernen'];
+ $('#nav').innerHTML=Object.entries(P).map(([k,[n,i]])=>`<a href="#${k}" class="${main.includes(k)?'':'x'} ${k===p?'on':''}"><b>${i}</b>${n}</a>`).join('')+`<a href="#" class="m ${main.includes(p)?'':'on'}" data-a="menu"><b>☰</b>Mehr</a>`;
+ 
+}
+function finish(){const t=S.timer,m=Math.min(t.minutes,Math.floor((Date.now()-t.end)/6e4+t.minutes));S.timer=null;if(m>0)S.sessions.push({id:uid(),subjectId:t.subjectId,minutes:m,date:iso()});save();render();toast(m>0?`${m} Minuten gespeichert`:'Unter 1 Minute, nicht gespeichert')}
+function sheet(title,body){const d=$('#dlg');d.innerHTML=`<h2>${title}</h2>${body}<div class="act">${btn('close','Schließen')}</div>`;d.open||d.showModal()}
+
+const A={
+add:t=>edit(t,null,filter?{subjectId:filter}:{}),
+edit:(id,el)=>edit(el.dataset.t,id),
+close:()=>$('#dlg').close(),
+filter:id=>{filter=id;render()},
+menu:()=>sheet('Mehr',['statistik','einstellungen'].map(k=>btn('go',P[k][1]+' '+P[k][0],k,'row')).join('')),
+go:k=>{$('#dlg').close();location.hash=k},
+widgets:()=>sheet('Widgets',Object.entries(WIDGETS).map(([k,n])=>`<label><input type="checkbox" data-w="${k}" ${S.hidden.includes(k)?'':'checked'}> ${n}</label>`).join('')),
+quiz:k=>{const q=quiz={i:0,score:0,show:false,name:k==='due'?'Wiederholung':'',cards:S.cards.filter(c=>k==='due'?inF(c)&&isDue(c):c.subjectId+'|'+c.set===k).sort(()=>Math.random()-.5)};location.hash==='#lernen'?render():(location.hash='lernen',setTimeout(()=>{quiz=q;render()},50));},
+show:()=>{quiz.show=true;render()},
+rate:v=>{const c=quiz.cards[quiz.i],ok=v==='1';c.last=ok;c[ok?'ok':'no']=(c[ok?'ok':'no']||0)+1;quiz.score+=ok;c.box=ok?Math.min(5,(c.box||1)+1):1;c.next=plus(ok?[0,0,1,3,7,14][c.box]:0);quiz.i++;quiz.show=false;
+ if(quiz.i===quiz.cards.length)S.results.push({id:uid(),subjectId:c.subjectId,set:quiz.name||c.set,score:quiz.score,total:quiz.i,date:iso()});save();render()},
+end:()=>{quiz=null;render()},
+start:m=>{S.timer={subjectId:$('#fsub').value,minutes:+m,end:Date.now()+m*6e4};save();render()},
+stop:()=>finish(),
+export:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`studix-${iso()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)},
+import:()=>$('#file').click(),
+reset:()=>sheet('Wirklich alles löschen?',`<p>Das lässt sich nicht rückgängig machen.</p>${btn('wipe','Alle Daten löschen','','bad')}`),
+wipe:()=>{S=fresh();filter='';quiz=null;save();$('#dlg').close();render()}};
+
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el){e.preventDefault();A[el.dataset.a](el.dataset.i,el)}});
+document.addEventListener('input',e=>{if(e.target.id==='search'){search=e.target.value;$('#tlist').innerHTML=taskLists()}});
+document.addEventListener('submit',e=>{if(e.target.id==='prof'){e.preventDefault();S.profile=Object.fromEntries(new FormData(e.target));save();toast('Profil gespeichert')}});
+document.addEventListener('change',async e=>{const t=e.target;
+ if(t.dataset.done){const x=get('tasks',t.dataset.done);x.done=t.checked;
+  if(x.done&&x.repeat==='Wöchentlich'&&!x.spawned){x.spawned=true;S.tasks.push({...x,id:uid(),done:false,spawned:false,due:plus(7,x.due)})}}
+ else if(t.dataset.top){const x=get('exams',t.dataset.top),n=topics(x)[t.dataset.n];x.done=t.checked?[...(x.done||[]),n]:(x.done||[]).filter(y=>y!==n)}
+ else if(t.dataset.w){S.hidden=t.checked?S.hidden.filter(k=>k!==t.dataset.w):[...S.hidden,t.dataset.w]}
+ else if(t.id==='theme'||t.id==='accent'){S[t.id]=t.value}
+ else if(t.id==='file'&&t.files[0]){try{const d=JSON.parse(await t.files[0].text());
+   if(!Array.isArray(d.subjects)||!d.profile||!LISTS.every(k=>!d[k]||Array.isArray(d[k])&&d[k].every(x=>x&&typeof x.id==='string')))throw 0;
+   S={...fresh(),...d};filter='';toast('Daten importiert')}catch{return toast('Keine gültige Studix-Datei')}}
+ else return;
+ save();render()});
+addEventListener('hashchange',()=>{quiz=null;filter='';search='';render();scrollTo(0,0)});
+setInterval(()=>{if(!S.timer)return;if(Date.now()>=S.timer.end){navigator.vibrate?.(400);finish()}else if($('#clock'))$('#clock').textContent=left()},1000);
+(async()=>{try{db=await openDB();const d=await load();if(d)S={...fresh(),...d};navigator.storage?.persist?.()}catch{db=null;toast('Lokaler Speicher nicht verfügbar')}render()})();
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
